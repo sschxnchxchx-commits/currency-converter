@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เครื่องแปลงสกุลเงิน</title>
+</head>
+<body>
+
+    <h2>เครื่องแปลงสกุลเงินอัจฉริยะ</h2>
+
+    <div>
+        <label>จำนวนเงินต้นทาง:</label>
+        <input type="number" id="amount-one" placeholder="0.00"> USD
+    </div>
+    <br>
+    <div>
+         <label>จำนวนเงินปลายทาง:</label>
+        <input type="number" id="amount-two" placeholder="0.00"> THB
+    </div>
+    <br><br>
+
+    <div>
+        <p id="rate-text">อัตราแลกเปลี่ยนเริ่มต้น: 1 USD = 35.00 THB</p>
+        <p id="update-time" style="color: rgb(20, 160, 23); font-size: 0.9em;">เวลาที่อัปเดตล่าสุด: —</p>
+        <button id="btn-clear-inputs">ล้างข้อมูล</button>
+    </div>
+    <br><br>
+
+    <div>
+        <h3>ประวัติการแปลงเงิน (10 รายการล่าสุด)</h3>
+        <button id="btn-clear-history">ล้างประวัติ</button>
+        <ul id="history-list"></ul>
+    </div>
+
+    <script>
+        const amountOne = document.getElementById('amount-one');
+        const amountTwo = document.getElementById('amount-two');
+        const rate = 35.00;
+        const rateText = document.getElementById('rate-text');
+        const updateTime = document.getElementById('update-time');
+        const btnClearInputs = document.getElementById('btn-clear-inputs');
+
+        function calcForward() {
+            if (amountOne.value === '') { amountTwo.value = ''; return; }
+            amountTwo.value = (parseFloat(amountOne.value) * rate).toFixed(2);
+        }
+
+        function calcBackward() {
+            if (amountTwo.value === '') { amountOne.value = ''; return; }
+            amountOne.value = (parseFloat(amountTwo.value) / rate).toFixed(2);
+        }
+
+        function updateTimestamp() {
+            if (amountOne.value === '' && amountTwo.value === '') return;
+            const now = new Date();
+            updateTime.innerText = `เวลาที่อัปเดตล่าสุด: ${now.toLocaleDateString('th-TH')} ${now.toLocaleTimeString('th-TH')} น.`;
+            rateText.innerText = `อัตราแลกเปลี่ยนปัจจุบัน: 1 USD = 35.00 THB`;
+        }
+
+        amountOne.addEventListener('input', calcForward);
+        amountOne.addEventListener('input', updateTimestamp);
+        amountTwo.addEventListener('input', calcBackward);
+        amountTwo.addEventListener('input', updateTimestamp);
+
+        const historyList = document.getElementById('history-list');
+        const btnClearHistory = document.getElementById('btn-clear-history');
+        let historyArray = JSON.parse(localStorage.getItem('currencyHistory')) || [];
+
+        function saveToHistory() {
+            if (amountOne.value === '' || amountTwo.value === '') return;
+            const record = `${amountOne.value} USD → ${amountTwo.value} THB`;
+            if (!historyArray.includes(record)) {
+                historyArray.unshift(record);
+                if (historyArray.length > 10) {
+                    historyArray.pop();
+                }
+                localStorage.setItem('currencyHistory', JSON.stringify(historyArray));
+                renderHistory();
+            }
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = '';
+            historyArray.forEach(function(item) {
+                const li = document.createElement('li');
+                li.innerText = item;
+                historyList.appendChild(li);
+            });
+        }
+
+        btnClearInputs.addEventListener('click', function() {
+            amountOne.value = '';
+            amountTwo.value = '';
+            rateText.innerText = 'อัตราแลกเปลี่ยนเริ่มต้น: 1 USD = 35.00 THB';
+            updateTime.innerText = 'เวลาที่อัปเดตล่าสุด: —';
+        });
+
+        btnClearHistory.addEventListener('click', function() {
+            historyArray = [];
+            localStorage.removeItem('currencyHistory');
+            renderHistory();
+        });
+
+        amountOne.addEventListener('blur', saveToHistory);
+        amountTwo.addEventListener('blur', saveToHistory);
+
+        renderHistory();
+    </script> 
+</body>
+</html>
+
+
+   
